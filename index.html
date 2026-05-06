@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevFlow v2 — Developer Productivity Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- Ambient Mode Overlay -->
+<div id="ambient-overlay" class="ambient-overlay hidden"></div>
+
+<div class="shell">
+
+  <!-- ── LEFT SIDEBAR ─────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <i class="ph-fill ph-code"></i>
+      <span class="logo-text">DevFlow</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-panel="dashboard" title="Dashboard">
+        <i class="ph ph-squares-four"></i><span>Dashboard</span>
+      </button>
+      <button class="nav-item" data-panel="habits" title="Habits">
+        <i class="ph ph-check-square"></i><span>Habits</span>
+      </button>
+      <button class="nav-item" data-panel="goals" title="Goals">
+        <i class="ph ph-target"></i><span>Goals</span>
+      </button>
+      <button class="nav-item" data-panel="notes" title="Notes">
+        <i class="ph ph-note-pencil"></i><span>Notes</span>
+      </button>
+      <button class="nav-item" data-panel="bookmarks" title="Bookmarks">
+        <i class="ph ph-bookmark-simple"></i><span>Bookmarks</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <button id="ambient-btn" class="nav-item" title="Deep Focus Mode">
+        <i class="ph ph-moon-stars"></i><span>Focus Mode</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ── MAIN CONTENT ──────────────────────────────────── -->
+  <div class="main-wrap">
+
+    <!-- Top bar -->
+    <header class="topbar">
+      <button class="menu-toggle" id="menu-toggle" aria-label="Toggle sidebar">
+        <i class="ph ph-list"></i>
+      </button>
+      <div class="topbar-left">
+        <span class="topbar-title" id="panel-title">Dashboard</span>
+        <span class="topbar-date" id="topbar-date"></span>
+      </div>
+      <div class="topbar-right">
+        <span class="version-badge">v2.0</span>
+      </div>
+    </header>
+
+    <!-- ═══════════ DASHBOARD PANEL ═══════════ -->
+    <section class="panel active" id="panel-dashboard">
+
+      <!-- Stats Row -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-icon purple"><i class="ph ph-clock"></i></div>
+          <div>
+            <p class="stat-label">Study Hours</p>
+            <p class="stat-val" id="stat-study">0</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon teal"><i class="ph ph-fire"></i></div>
+          <div>
+            <p class="stat-label">Coding Streak</p>
+            <p class="stat-val" id="stat-streak">0</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon purple"><i class="ph ph-check-circle"></i></div>
+          <div>
+            <p class="stat-label">Tasks Done</p>
+            <p class="stat-val" id="stat-tasks">0</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon teal"><i class="ph ph-brain"></i></div>
+          <div>
+            <p class="stat-label">Focus Time</p>
+            <p class="stat-val" id="stat-focus">0<span class="stat-unit">min</span></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2-column grid -->
+      <div class="dashboard-grid">
+
+        <!-- ── PRIORITY TASK LIST ──────────────── -->
+        <div class="card" id="task-card">
+          <div class="card-header">
+            <h2 class="card-title"><i class="ph ph-list-checks"></i> Task List</h2>
+            <div class="task-header-right">
+              <span class="date-chip" id="current-date"></span>
+              <select id="task-sort" class="mini-select">
+                <option value="added">Added</option>
+                <option value="priority">Priority</option>
+                <option value="due">Due Date</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="progress-wrap">
+            <div class="progress-row">
+              <span class="mono-label">Progress</span>
+              <span class="mono-label" id="progress-text">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="progress-fill"></div>
+            </div>
+          </div>
+
+          <form id="task-form" class="task-input-row">
+            <input type="text" id="task-input" placeholder="Add a task…" autocomplete="off" />
+            <select id="task-priority" class="mini-select">
+              <option value="high">🔴 High</option>
+              <option value="medium" selected>🟡 Med</option>
+              <option value="low">🟢 Low</option>
+            </select>
+            <input type="date" id="task-due" class="mini-input" />
+            <button type="submit" class="btn-primary btn-sm">Add</button>
+          </form>
+
+          <ul id="task-list" class="task-list"></ul>
+          <div id="task-empty" class="empty-msg hidden">
+            <i class="ph ph-rocket-launch"></i><span>No tasks yet — add your first one.</span>
+          </div>
+        </div>
+
+        <!-- ── POMODORO TIMER ─────────────────── -->
+        <div class="card timer-card" id="timer-card">
+          <div class="card-header">
+            <h2 class="card-title"><i class="ph ph-timer"></i> Focus Session</h2>
+            <div class="timer-tabs">
+              <button class="ttab active" data-time="25">Pomodoro</button>
+              <button class="ttab" data-time="5">Break</button>
+            </div>
+          </div>
+
+          <div class="timer-ring-wrap">
+            <svg class="ring-svg" viewBox="0 0 200 200">
+              <circle class="ring-bg" cx="100" cy="100" r="86" stroke-width="8" fill="none"/>
+              <circle class="ring-fg" cx="100" cy="100" r="86" stroke-width="8" fill="none"
+                id="timer-ring" stroke-dasharray="540.35" stroke-dashoffset="0"/>
+            </svg>
+            <div class="timer-face">
+              <span class="timer-digits" id="timer-text">25:00</span>
+              <span class="timer-label" id="timer-status">Ready</span>
+            </div>
+          </div>
+
+          <div class="timer-controls">
+            <button id="start-btn" class="btn-primary">Start</button>
+            <button id="pause-btn" class="btn-secondary hidden">Pause</button>
+            <button id="reset-btn" class="btn-icon" aria-label="Reset">
+              <i class="ph ph-arrow-counter-clockwise"></i>
+            </button>
+          </div>
+          <p class="session-count mono-label" id="session-count">Sessions today: <span id="session-num">0</span></p>
+        </div>
+
+        <!-- ── ACTIVITY HEATMAP ───────────────── -->
+        <div class="card heatmap-card">
+          <div class="card-header">
+            <h2 class="card-title"><i class="ph ph-squares-four"></i> Activity Heatmap</h2>
+            <span class="mono-label" id="heatmap-active-days">Active: 0 days this month</span>
+          </div>
+          <div class="heatmap-months" id="heatmap-months"></div>
+          <div id="heatmap-grid" class="heatmap-grid"></div>
+          <div class="heatmap-legend">
+            <span class="mono-label">Less</span>
+            <div class="legend-cell" style="background:var(--heat-0)"></div>
+            <div class="legend-cell" style="background:var(--heat-1)"></div>
+            <div class="legend-cell" style="background:var(--heat-2)"></div>
+            <div class="legend-cell" style="background:var(--heat-3)"></div>
+            <div class="legend-cell" style="background:var(--heat-4)"></div>
+            <span class="mono-label">More</span>
+          </div>
+        </div>
+
+        <!-- ── FOCUS STATS CHART ──────────────── -->
+        <div class="card chart-card">
+          <div class="card-header">
+            <h2 class="card-title"><i class="ph ph-chart-bar"></i> Focus This Week</h2>
+            <span class="mono-label" id="chart-total">0 min total</span>
+          </div>
+          <div class="bar-chart" id="focus-chart"></div>
+        </div>
+
+        <!-- ── STANDUP GENERATOR ──────────────── -->
+        <div class="card standup-card">
+          <div class="card-header">
+            <h2 class="card-title"><i class="ph ph-megaphone-simple"></i> Daily Standup</h2>
+            <button id="copy-standup" class="btn-ghost btn-sm"><i class="ph ph-copy"></i> Copy</button>
+          </div>
+          <textarea id="standup-text" class="standup-area" spellcheck="false" readonly></textarea>
+          <button id="gen-standup" class="btn-primary btn-sm" style="margin-top:0.75rem;width:100%;">
+            <i class="ph ph-magic-wand"></i> Generate from Tasks
+          </button>
+        </div>
+
+        <!-- ── HABIT TRACKER (mini preview) ──── -->
+        <div class="card habit-preview-card">
+          <div class="card-header">
+            <h2 class="card-title"><i class="ph ph-check-square"></i> Today's Habits</h2>
+            <button class="btn-ghost btn-sm" data-panel="habits" id="habits-goto">View All</button>
+          </div>
+          <div id="habit-preview-list" class="habit-preview-list"></div>
+        </div>
+
+      </div><!-- /dashboard-grid -->
+    </section>
+
+    <!-- ═══════════ HABITS PANEL ═══════════ -->
+    <section class="panel" id="panel-habits">
+      <div class="panel-header">
+        <h1 class="panel-h1">Habit Tracker</h1>
+        <p class="panel-sub">Build consistency one day at a time.</p>
+      </div>
+      <div class="habits-grid" id="habits-grid"></div>
+    </section>
+
+    <!-- ═══════════ GOALS PANEL ═══════════ -->
+    <section class="panel" id="panel-goals">
+      <div class="panel-header">
+        <h1 class="panel-h1">Weekly Goal</h1>
+        <p class="panel-sub">One big goal. Break it down. Ship it.</p>
+      </div>
+      <div class="goals-layout">
+
+        <div class="card goal-main-card">
+          <div class="card-header">
+            <h2 class="card-title"><i class="ph ph-target"></i> This Week's Goal</h2>
+            <span class="mono-label" id="week-range"></span>
+          </div>
+          <input type="text" id="goal-title-input" class="goal-title-input" placeholder="e.g. Ship portfolio v2 by Sunday…" />
+
+          <div class="goal-ring-row">
+            <div class="goal-ring-wrap">
+              <svg viewBox="0 0 120 120" class="goal-ring-svg">
+                <circle cx="60" cy="60" r="50" stroke-width="8" fill="none" class="ring-bg"/>
+                <circle cx="60" cy="60" r="50" stroke-width="8" fill="none" class="ring-goal"
+                  id="goal-ring" stroke-dasharray="314.16" stroke-dashoffset="314.16"/>
+              </svg>
+              <span class="goal-pct" id="goal-pct">0%</span>
+            </div>
+            <div class="goal-subtasks-wrap">
+              <form id="subtask-form" class="subtask-input-row">
+                <input type="text" id="subtask-input" placeholder="Add sub-task…" />
+                <button type="submit" class="btn-primary btn-sm">Add</button>
+              </form>
+              <ul id="subtask-list" class="subtask-list"></ul>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ═══════════ NOTES PANEL ═══════════ -->
+    <section class="panel" id="panel-notes">
+      <div class="panel-header">
+        <h1 class="panel-h1">Quick Notes</h1>
+        <p class="panel-sub">Brain dump — auto-saved to localStorage.</p>
+      </div>
+      <div class="card notes-card">
+        <div class="card-header">
+          <h2 class="card-title"><i class="ph ph-note-pencil"></i> Brain Dump</h2>
+          <span class="mono-label saved-indicator" id="notes-saved"></span>
+        </div>
+        <textarea id="notes-area" class="notes-textarea" placeholder="Code ideas, bugs to fix, tomorrow's plan…" spellcheck="false"></textarea>
+      </div>
+    </section>
+
+    <!-- ═══════════ BOOKMARKS PANEL ═══════════ -->
+    <section class="panel" id="panel-bookmarks">
+      <div class="panel-header">
+        <h1 class="panel-h1">Resource Bookmarks</h1>
+        <p class="panel-sub">Quick-access links. Max 8.</p>
+      </div>
+      <div class="card bookmarks-card">
+        <div class="card-header">
+          <h2 class="card-title"><i class="ph ph-bookmark-simple"></i> Saved Links</h2>
+          <span class="mono-label" id="bookmark-count">0 / 8</span>
+        </div>
+        <form id="bookmark-form" class="bookmark-input-row">
+          <input type="text" id="bookmark-label" placeholder="Label (e.g. MDN Docs)" />
+          <input type="url" id="bookmark-url" placeholder="https://…" />
+          <button type="submit" class="btn-primary btn-sm">Save</button>
+        </form>
+        <div id="bookmark-chips" class="bookmark-chips"></div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <span>Built with ❤️ for student developers</span>
+      <div class="footer-links">
+        <a href="https://github.com/Lokeshgill123" target="_blank" rel="noopener"><i class="ph ph-github-logo"></i></a>
+        <a href="https://www.linkedin.com/in/lokesh-gill" target="_blank" rel="noopener"><i class="ph ph-linkedin-logo"></i></a>
+      </div>
+    </footer>
+
+  </div><!-- /main-wrap -->
+</div><!-- /shell -->
+
+<script src="script.js"></script>
+</body>
+</html>
